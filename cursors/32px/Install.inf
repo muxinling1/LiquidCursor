@@ -1,0 +1,55 @@
+; Liquid Leaf - Register a new scheme only. Keep the active scheme intact.
+[Version]
+Signature="$Windows NT$"
+Provider="Liquid Leaf"
+
+[DefaultInstall]
+CopyFiles=Leaf.Files
+AddReg=Leaf.Scheme
+
+[DestinationDirs]
+Leaf.Files=10,Cursors\LiquidLeaf\32px
+
+[SourceDisksNames]
+1="Liquid Leaf",,,
+
+[SourceDisksFiles]
+01-Arrow.cur=1
+02-Help.cur=1
+03-AppStarting.ani=1
+04-Wait.ani=1
+05-Cross.cur=1
+06-IBeam.cur=1
+07-NWPen.cur=1
+08-No.cur=1
+09-SizeNS.cur=1
+10-SizeWE.cur=1
+11-SizeNWSE.cur=1
+12-SizeNESW.cur=1
+13-SizeAll.cur=1
+14-UpArrow.cur=1
+15-Hand.cur=1
+16-Pin.cur=1
+17-Person.cur=1
+
+[Leaf.Files]
+01-Arrow.cur,,,0x00000010
+02-Help.cur,,,0x00000010
+03-AppStarting.ani,,,0x00000010
+04-Wait.ani,,,0x00000010
+05-Cross.cur,,,0x00000010
+06-IBeam.cur,,,0x00000010
+07-NWPen.cur,,,0x00000010
+08-No.cur,,,0x00000010
+09-SizeNS.cur,,,0x00000010
+10-SizeWE.cur,,,0x00000010
+11-SizeNWSE.cur,,,0x00000010
+12-SizeNESW.cur,,,0x00000010
+13-SizeAll.cur,,,0x00000010
+14-UpArrow.cur,,,0x00000010
+15-Hand.cur,,,0x00000010
+16-Pin.cur,,,0x00000010
+17-Person.cur,,,0x00000010
+
+[Leaf.Scheme]
+HKLM,"SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes","Liquid Leaf - 32 px",0x00020002,"%10%\Cursors\LiquidLeaf\32px\01-Arrow.cur,%10%\Cursors\LiquidLeaf\32px\02-Help.cur,%10%\Cursors\LiquidLeaf\32px\03-AppStarting.ani,%10%\Cursors\LiquidLeaf\32px\04-Wait.ani,%10%\Cursors\LiquidLeaf\32px\05-Cross.cur,%10%\Cursors\LiquidLeaf\32px\06-IBeam.cur,%10%\Cursors\LiquidLeaf\32px\07-NWPen.cur,%10%\Cursors\LiquidLeaf\32px\08-No.cur,%10%\Cursors\LiquidLeaf\32px\09-SizeNS.cur,%10%\Cursors\LiquidLeaf\32px\10-SizeWE.cur,%10%\Cursors\LiquidLeaf\32px\11-SizeNWSE.cur,%10%\Cursors\LiquidLeaf\32px\12-SizeNESW.cur,%10%\Cursors\LiquidLeaf\32px\13-SizeAll.cur,%10%\Cursors\LiquidLeaf\32px\14-UpArrow.cur,%10%\Cursors\LiquidLeaf\32px\15-Hand.cur,%10%\Cursors\LiquidLeaf\32px\16-Pin.cur,%10%\Cursors\LiquidLeaf\32px\17-Person.cur"

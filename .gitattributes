@@ -1,0 +1,7 @@
+*.cur binary
+*.ani binary
+*.png binary
+*.inf text eol=crlf
+*.txt text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
