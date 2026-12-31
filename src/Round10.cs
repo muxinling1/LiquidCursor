@@ -146,7 +146,7 @@ partial class Probe {
     }
     void ReleaseInterlace() {
         if(tuning) foreach(var panel in panels) if(panel!=null) panel.Dispose();
-        foreach(var b in variants) if(b!=null)b.Dispose();
+        if(grayProbe) foreach(var b in variants) if(b!=null)b.Dispose();
         foreach(var inner in nested) inner.Dispose();
         foreach(var b in offsets) if(b!=null)b.Dispose();
         if(direct!=null) direct.Dispose();
@@ -206,7 +206,6 @@ partial class Probe {
         var brush=SelectedBrush(mode);
         error=brush==null?"效果不可用，当前显示原图。请查看日志。":null;
         for(int i=0;i<3;i++) {
-            // The wide target is a single pass. Hide the other two bands.
             var band=bands[i];
             var clip=(InsetClip)band.Clip;
             clip.LeftInset=fourLines?8:centers[i]-HalfBand;

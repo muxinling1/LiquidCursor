@@ -88,10 +88,11 @@ partial class Probe {
     void InitPacked() {
         BuildTable(4,1,WideSigma,12.2,8);
         BuildTable(6,-1,WideSigma,12.2,8);
-        wideBackground=compositor.CreateBackdropBrush();
         if(channels) InitChannels();
         else for(int i=0;i<4;i++) UploadTable(8+i,Pack(2*i));
-        for(int d=0;d<2;d++) weightedBrushes[d+2]=BuildWeightedBrush(2+d);
+        if(channels && !interlace) {
+            for(int d=0;d<2;d++) weightedBrushes[d+2]=BuildWeightedBrush(2+d);
+        }
     }
     void ReleasePacked() {
         foreach(var b in packedBrushes) if(b!=null) b.Dispose();

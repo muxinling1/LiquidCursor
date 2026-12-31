@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Text;
 using static System.Math;
+using static CursorCatalog;
 
 static class CollectionEntry {
     public static int Main(string[] args){
@@ -17,7 +18,6 @@ static partial class GlassSet {
     static readonly int[] cx={222,513,708,902,1096,124,319,513,708,902,1096,124,319,513,708,902,1096};
     static readonly int[] cy={207,207,207,207,207,423,424,424,424,424,424,639,639,639,639,639,639};
     static readonly int[] span={70,74,74,76,76,74,74,74,78,82,70,70,78,74,74,76,74};
-    static readonly string[] role={"正常选择","帮助选择","后台运行","忙碌","精确选择","文本选择","手写","不可用","垂直调整","水平调整","沿主对角线调整","沿副对角线调整","移动","候选选择","链接选择","位置选择","个人选择"};
     static double Oval(double x,double y,double rx,double ry){
         return (1-Sqrt(x*x/(rx*rx)+y*y/(ry*ry)))*Min(rx,ry);
     }
@@ -236,55 +236,35 @@ static partial class GlassSet {
             err+=diff;samples++;
             if(diff>42)miss++;
         }
-        Console.WriteLine("{0} optical samples={1} mean red residual={2:F2} above42={3}",names[id],samples,err/Max(1,samples),miss);
+        Console.WriteLine("{0} optical samples={1} mean red residual={2:F2} above42={3}",Names[id],samples,err/Max(1,samples),miss);
     }
-    static readonly int[] scales={32,48,64,96};
     internal static void ExportCollection(string path){
         string home=AppDomain.CurrentDomain.BaseDirectory;
         string dest=Path.Combine(home,"Leaf-Collection");
         Directory.CreateDirectory(dest);
-        var strips=new string[17,4];
-        var icons=new Bitmap[17];
-        var notes=new StringBuilder("水滴叶片  /  Windows 原生指针套装\r\n\r\n解压到固定目录后打开 Preview.html，可查看动画、切换尺寸和背景。\r\n32、48、64、96 px 各为完整的一套。需要应用时，在鼠标属性的“指针”页选择对应文件，另存为新方案。切回原方案可恢复。\r\n普通指针与已确认校样完全一致。两款动画为 36 帧、1.2 秒循环。高光为预渲染效果，不含实时桌面折射。\r\n\r\n");
+        var strips=new string[Names.Length,LeafSizes.Length];
+        var icons=new Bitmap[Names.Length];
+        var notes=new StringBuilder("水滴叶片  /  Windows 原生指针套装\r\n\r\n解压到固定目录后打开 Preview.html，可查看动画、切换尺寸和背景。\r\n"+string.Join("、",LeafSizes)+" px 各为完整的一套。需要应用时，在鼠标属性的“指针”页选择对应文件，另存为新方案。切回原方案可恢复。\r\n普通指针与已确认校样完全一致。两款动画为 "+Frames+" 帧、"+Seconds+" 秒循环。高光为预渲染效果，不含实时桌面折射。\r\n\r\n");
         using(var src=new Bitmap(path)){
             if(src.Width!=1228 || src.Height!=800)throw new InvalidDataException("Wrong reference dimensions");
             Calibrate(src);
-            for(int id=0;id<17;id++){
+            for(int id=0;id<Names.Length;id++){
                 var map=id==0?null:Atlas(src,id);
                 var pearls=Beads(src,id);
-                int count=Animated(id)?Frames:1;
-                string file=(id+1).ToString("00")+"-"+names[id]+(count==1?".cur":".ani");
-                notes.AppendLine(role[id]+"    "+file);
-                for(int si=0;si<scales.Length;si++){
-                    int n=scales[si];string folder=Path.Combine(dest,n+"px");
-                    Directory.CreateDirectory(folder);
-                    Point hot=Anchor(id,n);
-                    var frames=new byte[count][];
-                    using(var strip=new Bitmap(n*count,n))
-                    using(var g=Graphics.FromImage(strip)){
-                        g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;
-                        for(int f=0;f<count;f++){
-                            var current=Animated(id)?(Layer[,])map.Clone():map;
-                            foreach(var bead in pearls)bead.Composite(current,2*PI*f/Frames);
-                            if(id>0 && si==0 && f==0)Assess(src,current,id);
-                            using(Bitmap icon=id==0?Leaf(n,n<64?6:3,out hot):Raster(current,id,n)){
-                                frames[f]=Cur(icon,hot);
-                                g.DrawImageUnscaled(icon,f*n,0);
-                                if(n==96 && f==0)icons[id]=(Bitmap)icon.Clone();
-                                if(f==0 && (Arrow(id)||id==6||id==13||id==14))
-                                    Console.WriteLine("  {0} {1} hotspot={2} alpha={3}",names[id],n,hot,icon.GetPixel(hot.X,hot.Y).A);
-                            }
-                        }
-                        strips[id,si]=Data(strip);
-                    }
-                    string output=Path.Combine(folder,file);
-                    byte[] bytes=count==1?frames[0]:Ani(frames);
-                    if(id==0){
-                        var original=File.ReadAllBytes(Path.Combine(home,"Leaf-01","Arrow-"+n+".cur"));
-                        if(!System.Linq.Enumerable.SequenceEqual(original,bytes))throw new Exception("Approved arrow differs");
-                    }
-                    File.WriteAllBytes(output,bytes);
-                    Validate(output,hot,n);
+                notes.AppendLine(Labels[id]+"    "+Numbered(id));
+                for(int si=0;si<LeafSizes.Length;si++){
+                    int n=LeafSizes[si];
+                    string approved=id==0?Path.Combine(home,"Leaf-01","Arrow-"+n+".cur"):null;
+                    strips[id,si]=ExportCursor(Path.Combine(dest,n+"px"),id,n,(int f,out Point hot)=>{
+                        var current=Animated(id)?(Layer[,])map.Clone():map;
+                        foreach(var bead in pearls)bead.Composite(current,2*PI*f/Frames);
+                        if(id>0 && si==0 && f==0)Assess(src,current,id);
+                        hot=Anchor(id,n);
+                        Bitmap icon=id==0?Leaf(n,n<64?6:3,out hot):Raster(current,id,n);
+                        if(f==0 && (Arrow(id)||id==6||id==13||id==14))
+                            Console.WriteLine("  {0} {1} hotspot={2} alpha={3}",Names[id],n,hot,icon.GetPixel(hot.X,hot.Y).A);
+                        return icon;
+                    },si==LeafSizes.Length-1?icons:null,approved);
                 }
             }
         }
@@ -292,7 +272,7 @@ static partial class GlassSet {
         LeafGallery(dest,icons);
         LeafHtml(dest,strips,path);
         foreach(var bmp in icons)bmp.Dispose();
-        Console.WriteLine("PASS 68 native loads, dimensions and hotspots; all 4 approved cursors identical.");
+        Console.WriteLine("PASS {0} native loads, dimensions and hotspots; all {1} approved cursors identical.",Names.Length*LeafSizes.Length,LeafSizes.Length);
     }
     static void LeafGallery(string dest,Bitmap[] items){
         using(var poster=new Bitmap(1440,938))
@@ -302,7 +282,7 @@ static partial class GlassSet {
             g.Clear(Color.FromArgb(12,20,40));
             Label(g,"L I Q U I D     /     L E A F",720,25,16,Color.FromArgb(149,201,255),true);
             Label(g,"水滴叶片     ·     Windows 指针套装",720,60,34,light,true);
-            for(int i=0;i<17;i++){
+            for(int i=0;i<Names.Length;i++){
                 int j=i==0?0:i+1,row=j/6;
                 int left=36+j%6*228,top=144+row*253,w=i==0?448:220;
                 using(var tile=new Bitmap(w,245)){
@@ -320,34 +300,34 @@ static partial class GlassSet {
                 Color fg=row==1?ink:light;
                 Label(g,(i+1).ToString("00"),left+25,top+12,14,fg);
                 g.DrawImageUnscaled(items[i],left+w/2-48,top+48);
-                Label(g,role[i],left+w/2,top+163,19,fg,true);
-                Label(g,names[i]+(Animated(i)?".ani":".cur"),left+w/2,top+197,14,fg);
+                Label(g,Labels[i],left+w/2,top+163,19,fg,true);
+                Label(g,FileName(i),left+w/2,top+197,14,fg);
             }
             poster.Save(Path.Combine(dest,"Gallery.png"),ImageFormat.Png);
         }
     }
     static void LeafHtml(string dest,string[,] data,string reference){
-        string head=@"<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>水滴叶片 · 17 款 Windows 指针</title><style>
-*{box-sizing:border-box}body{font:15px 'Microsoft YaHei UI',sans-serif;background:#0d162a;color:#edf5ff;max-width:1410px;margin:auto;padding:34px 3vw}small{color:#acd6ff;letter-spacing:4px}h1{font-size:28px;margin:8px 0}header,nav,section{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}nav{margin:18px 0}button{font:inherit;background:#202f4c;color:inherit;border:0;border-radius:25px;padding:9px 13px;margin:2px;cursor:pointer}button[aria-pressed=true]{background:#b9dfff;color:#0d2036}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:10px}article{background:#19253c;border-radius:16px;overflow:hidden;text-align:center}h3{font-size:16px;margin:13px 0 3px}p{font-size:13px;color:#b5c7e1;margin:0 0 15px}section{height:138px;justify-content:center;gap:0;flex-wrap:nowrap;background:linear-gradient(155deg,#23459b,#5881ce 40%,#8db4e7 52%,#4169b8 64%,#213b84)}.white section{background:#f3f5fb}.dark section{background:#141c30}.grid section{background:repeating-linear-gradient(110deg,#476791 0 1px,#223955 1px 10px)}i{display:block;height:var(--d);width:var(--d);background-size:auto 100%;background-repeat:no-repeat}.anim{animation:spin 1.2s steps(36) infinite}@keyframes spin{to{background-position:calc(-36 * var(--d)) 0}}.pause i{animation-play-state:paused}aside{width:100px;height:92px;display:none;background-size:1228px 800px;background-image:url(data:image/png;base64,"+Convert.ToBase64String(File.ReadAllBytes(reference))+@")}main.compare aside{display:block}main.compare .anim{animation:none}footer{color:#b6c9e4;line-height:1.9;margin:22px 0}</style>
-<header><div><small>LIQUID / LEAF</small><h1>水滴叶片 · 17 款原生指针</h1></div><div id=bg><button>流光蓝</button><button>浅色</button><button>深色</button><button>细线</button></div></header>
-<nav><div id=size><button>32 px</button><button>48 px</button><button>64 px</button><button>96 px</button></div><div><button id=ref>原图对照</button><button id=freeze>暂停动画</button></div></nav>
+        string head=@"<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>水滴叶片 · {total} 款 Windows 指针</title><style>
+*{box-sizing:border-box}body{font:15px 'Microsoft YaHei UI',sans-serif;background:#0d162a;color:#edf5ff;max-width:1410px;margin:auto;padding:34px 3vw}small{color:#acd6ff;letter-spacing:4px}h1{font-size:28px;margin:8px 0}header,nav,section{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}nav{margin:18px 0}button{font:inherit;background:#202f4c;color:inherit;border:0;border-radius:25px;padding:9px 13px;margin:2px;cursor:pointer}button[aria-pressed=true]{background:#b9dfff;color:#0d2036}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:10px}article{background:#19253c;border-radius:16px;overflow:hidden;text-align:center}h3{font-size:16px;margin:13px 0 3px}p{font-size:13px;color:#b5c7e1;margin:0 0 15px}section{height:138px;justify-content:center;gap:0;flex-wrap:nowrap;background:linear-gradient(155deg,#23459b,#5881ce 40%,#8db4e7 52%,#4169b8 64%,#213b84)}.white section{background:#f3f5fb}.dark section{background:#141c30}.grid section{background:repeating-linear-gradient(110deg,#476791 0 1px,#223955 1px 10px)}i{display:block;height:var(--d);width:var(--d);background-size:auto 100%;background-repeat:no-repeat}.anim{animation:spin {duration}s steps({frames}) infinite}@keyframes spin{to{background-position:calc(-{frames} * var(--d)) 0}}.pause i{animation-play-state:paused}aside{width:100px;height:92px;display:none;background-size:1228px 800px;background-image:url(data:image/png;base64,"+Convert.ToBase64String(File.ReadAllBytes(reference))+@")}main.compare aside{display:block}main.compare .anim{animation:none}footer{color:#b6c9e4;line-height:1.9;margin:22px 0}</style>
+<header><div><small>LIQUID / LEAF</small><h1>水滴叶片 · {total} 款原生指针</h1></div><div id=bg><button>流光蓝</button><button>浅色</button><button>深色</button><button>细线</button></div></header>
+<nav><div id=size>{sizeButtons}</div><div><button id=ref>原图对照</button><button id=freeze>暂停动画</button></div></nav>
 <p id=note>点击原图对照，逐项比较静态造型。预览不会更改系统指针。</p><main>";
         var html=new StringBuilder(head);
-        for(int i=0;i<17;i++){
+        for(int i=0;i<Names.Length;i++){
             html.Append("<article><section><aside style='background-position:"+(50-cx[i])+"px "+(46-cy[i])+"px'></aside><i class='"+(Animated(i)?"anim":"")+"' data-span='"+span[i]+"'");
-            for(int k=0;k<4;k++)html.Append(" data-"+"abcd"[k]+"='"+data[i,k]+"'");
-            html.Append("></i></section><h3>"+(i+1).ToString("00")+"　"+role[i]+"</h3><p>"+names[i]+(Animated(i)?".ani":".cur")+"</p></article>");
+            for(int k=0;k<LeafSizes.Length;k++)html.Append(" data-"+"abcd"[k]+"='"+data[i,k]+"'");
+            html.Append("></i></section><h3>"+(i+1).ToString("00")+"　"+Labels[i]+"</h3><p>"+FileName(i)+"</p></article>");
         }
-        html.Append(@"</main><footer>15 款静态指针 · 2 款水珠动画 · 每套 17 个状态<br>对照时左侧显示参考图局部，右侧按参考比例显示透明指针，动画停在起始帧。退出对照可切换原始尺寸。</footer>
+        html.Append(@"</main><footer>{static} 款静态指针 · {animated} 款水珠动画 · 每套 {total} 个状态<br>对照时左侧显示参考图局部，右侧按参考比例显示透明指针，动画停在起始帧。退出对照可切换原始尺寸。</footer>
 <script>
 const m=document.querySelector('main'),get=id=>document.getElementById(id);let sizeIndex=2;
-function redraw(){const pair=m.classList.contains('compare');document.querySelectorAll('i').forEach(i=>{const k=pair?3:sizeIndex;i.style.setProperty('--d',(pair?i.dataset.span:[32,48,64,96][k])+'px');i.style.backgroundImage='url('+i.dataset['abcd'[k]]+')'});get('ref').setAttribute('aria-pressed',pair);get('freeze').disabled=pair;get('note').textContent=pair?'左侧为参考图，右侧为透明重绘。切换背景可检查边缘。':'点击原图对照，逐项比较静态造型。预览不会更改系统指针。'}
+function redraw(){const pair=m.classList.contains('compare');document.querySelectorAll('i').forEach(i=>{const k=pair?3:sizeIndex;i.style.setProperty('--d',(pair?i.dataset.span:[{sizes}][k])+'px');i.style.backgroundImage='url('+i.dataset['abcd'[k]]+')'});get('ref').setAttribute('aria-pressed',pair);get('freeze').disabled=pair;get('note').textContent=pair?'左侧为参考图，右侧为透明重绘。切换背景可检查边缘。':'点击原图对照，逐项比较静态造型。预览不会更改系统指针。'}
 function group(id,fn,k){const bs=[...get(id).children];bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(e=>e.setAttribute('aria-pressed',e===b));fn(i)});bs[k].click()}
 group('bg',i=>document.body.className=['','white','dark','grid'][i],0);
 group('size',i=>{sizeIndex=i;m.classList.remove('compare');redraw()},2);
 get('ref').onclick=()=>{m.classList.toggle('compare');redraw()};
 get('freeze').onclick=()=>get('freeze').textContent=m.classList.toggle('pause')?'继续动画':'暂停动画';
 </script></html>");
-        File.WriteAllText(Path.Combine(dest,"Preview.html"),html.ToString(),Encoding.UTF8);
+        WritePreview(dest,html,LeafSizes);
     }
 }

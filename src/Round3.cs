@@ -107,7 +107,6 @@ partial class Probe {
         RelayBackground(g,phase);
         foreach(int left in new int[]{46,414}) {
             g.DrawRectangle(Pens.SlateGray,left-1,115,321,261);
-            // A stationary ruler outside the composition window, spaced 13 px.
             for(int i=0;i<=5;i++) g.FillRectangle(Mint,left+40+13*i,378,i==0?5:2,8);
         }
         for(int i=0;i<4;i++) {

@@ -4,11 +4,8 @@ param([string]$SourceDirectory = (Join-Path $PSScriptRoot '../cursors'))
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
 $target = Join-Path $PSScriptRoot 'out/Leaf-Install'
-$roles = 'Arrow Help AppStarting Wait Cross IBeam NWPen No SizeNS SizeWE SizeNWSE SizeNESW SizeAll UpArrow Hand Pin Person'.Split()
-$files = for ($i=0; $i -lt $roles.Count; $i++) {
-    $ext = if ($i -in 2,3) {'ani'} else {'cur'}
-    '{0:00}-{1}.{2}' -f ($i+1),$roles[$i],$ext
-}
+. "$PSScriptRoot/CursorPackage.ps1"
+$files=[CursorCatalog]::Files()
 $key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes'
 # In-memory bindings to the read-only INF parser. No registry or install methods.
 if (-not ('LeafInfReader' -as [type])) {
@@ -62,7 +59,7 @@ function Write-LeafArchive([string]$Name,[string[]]$Folders) {
     } finally {$buffer.Dispose()}
     $z=[IO.Compression.ZipFile]::OpenRead($path)
     try {
-        if($z.Entries.Count -ne 19*$Folders.Count){throw "Incomplete package $Name"}
+        if($z.Entries.Count -ne ($files.Count+2)*$Folders.Count){throw "Incomplete package $Name"}
         foreach($entry in $z.Entries) {
             $stream=$entry.Open()
             try {
@@ -74,7 +71,7 @@ function Write-LeafArchive([string]$Name,[string[]]$Folders) {
     } finally {$z.Dispose()}
 }
 $folders=@()
-foreach ($n in 32,48,64,96) {
+foreach ($n in [CursorCatalog]::LeafSizes) {
     $scheme="Liquid Leaf - $n px"
     $dest="Cursors\LiquidLeaf\$($n)px"
     $folder="LiquidLeaf-$($n)px"
@@ -119,27 +116,27 @@ foreach ($n in 32,48,64,96) {
     $reader=[LeafInfReader]::new($path)
     try {
         if($reader.Count('DefaultInstall') -ne 2 -or $reader.Field('DefaultInstall',0,1) -ne 'Leaf.Files' -or
-            $reader.Field('DefaultInstall',1,1) -ne 'Leaf.Scheme' -or $reader.Count('Leaf.Files') -ne 17 -or
-            $reader.Count('SourceDisksFiles') -ne 17 -or $reader.Count('Leaf.Scheme') -ne 1 -or
+            $reader.Field('DefaultInstall',1,1) -ne 'Leaf.Scheme' -or $reader.Count('Leaf.Files') -ne $files.Count -or
+            $reader.Count('SourceDisksFiles') -ne $files.Count -or $reader.Count('Leaf.Scheme') -ne 1 -or
             $reader.Field('DestinationDirs',0,1) -ne '10' -or $reader.Field('DestinationDirs',0,2) -ne $dest -or
             $reader.Field('Leaf.Scheme',0,1) -ne 'HKLM' -or $reader.Field('Leaf.Scheme',0,2) -ne $key -or
             $reader.Field('Leaf.Scheme',0,3) -ne $scheme -or $reader.Field('Leaf.Scheme',0,4) -ne '0x00020002'){throw "Invalid INF $n"}
         $paths=$reader.Field('Leaf.Scheme',0,5).Split(',')
-        if($paths.Count -ne 17){throw "Invalid slot count $n"}
-        for($i=0;$i -lt 17;$i++){
+        if($paths.Count -ne $files.Count){throw "Invalid slot count $n"}
+        for($i=0;$i -lt $files.Count;$i++){
             $expected=Join-Path $env:windir $dest $files[$i]
             if($paths[$i] -ne $expected -or $reader.Field('Leaf.Files',$i,1) -ne $files[$i] -or
                $reader.Field('Leaf.Files',$i,4) -ne '0x00000010' -or $reader.Field('SourceDisksFiles',$i,0) -ne $files[$i]){
                 throw "Invalid slot $i $($paths[$i]) expected $expected"
             }
         }
-        Write-Output "SetupAPI OK $scheme / 17 paths"
+        Write-Output "SetupAPI OK $scheme / $($files.Count) paths"
     } finally {$reader.Dispose()}
     $guide=@"
 水滴叶片 · $n px
 方案名为 $scheme
 
-1. 将压缩包完整解压。Install.inf 和 17 个指针文件须放在同一文件夹。
+1. 将压缩包完整解压。Install.inf 和 $($files.Count) 个指针文件须放在同一文件夹。
 2. 右键单击 Install.inf，选择“安装”。如果没有看到该选项，先选“显示更多选项”。如出现管理员确认，请核对来源后再决定是否继续。
 3. 重新打开鼠标属性（Win + R，输入 main.cpl，回车），在“指针”页的“方案”中选 $scheme，点击“应用”。如果有未保存的自定义组合，请先将原组合另存为一个方案。
 4. 随时可以在同一列表中切回原方案。安装其他尺寸时，分别运行对应目录的 Install.inf。

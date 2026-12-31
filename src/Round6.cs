@@ -173,6 +173,9 @@ partial class Probe {
             band.Brush=glass;
             root.Children.InsertAtTop(band);
         }
+        // Round 10 still compares against round 9. From 11 on only the second backdrop is needed.
+        if(packed) wideBackground=compositor.CreateBackdropBrush();
+        if(grayProbe) return;
         BuildTable(0,1);
         BuildTable(2,-1);
         if(packed) { InitPacked(); return; }
@@ -194,6 +197,7 @@ partial class Probe {
         if(interlace) ReleaseInterlace();
         if(packed) ReleasePacked();
         else if(sharpen) ReleaseSharp();
+        if(grayProbe) return;
         for(int i=0;i<(packed?12:sharpen?8:4);i++) {
             factors[i].Dispose();
             tables[i].SourceVisual=null;

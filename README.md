@@ -48,6 +48,7 @@
 
 ## 源码
 
-- [Leaf.cs](src/Leaf.cs) 和 [LeafCollection.cs](src/LeafCollection.cs) 负责叶片轮廓、材质、各状态和动画。[GlassSet.cs](src/GlassSet.cs) 包含 CUR、ANI 编码与加载验证。
+- [Leaf.cs](src/Leaf.cs) 和 [LeafCollection.cs](src/LeafCollection.cs) 负责叶片轮廓、材质、各状态和动画。[CursorCatalog.cs](src/CursorCatalog.cs) 统一管理尺寸和指针顺序，[CursorExport.cs](src/CursorExport.cs) 与 [GlassSet.cs](src/GlassSet.cs) 负责导出和加载验证。
 - 执行 `build-leaf.ps1` 与 `build-collection.ps1` 需要通过 `-Reference` 提供原始 1228 × 800 参考图。该图未随仓库发布。上面的重新打包命令不依赖参考图。
 - [src](src/) 还保留了桌面折射、窗口融合和只读状态检测等实验源码，供研究使用。它们与原生安装包独立。
+- [构建指南](src/README.md) · [十六轮折射实验](src/Windows%20液态玻璃鼠标指针套装.md) · [跨窗口定位与回退研究](src/GlobalFusion.md)

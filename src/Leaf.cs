@@ -4,6 +4,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Text;
 using System.Collections.Generic;
+using System.Linq;
 using static System.Math;
 
 static class LeafEntry {
@@ -230,12 +231,13 @@ static partial class GlassSet {
             if(source.Width!=1228 || source.Height!=800)throw new Exception("Expected 1228 x 800 reference");
             Calibrate(source);
             var previews=new StringBuilder();
-            foreach(int n in new[]{32,48,64,70,96,140}){
+            // 70 and 140 are reference and proof dimensions, not exported cursors.
+            foreach(int n in CursorCatalog.LeafSizes.Union(new[]{70,140}).OrderBy(size=>size)){
                 Point tip;
                 using(var icon=Leaf(n,n<64?6:3,out tip)){
                     if(n==70)Measure(source,icon);
                     if(n==140)Proof(source,icon,dir);
-                    if(n==32 || n==48 || n==64 || n==96){
+                    if(CursorCatalog.LeafSizes.Contains(n)){
                         string path=Path.Combine(dir,"Arrow-"+n+".cur");
                         File.WriteAllBytes(path,Cur(icon,tip));Validate(path,tip,n);
                         Console.WriteLine("PASS {0}px hotspot={1} opacity={2}",n,tip,icon.GetPixel(tip.X,tip.Y).A);

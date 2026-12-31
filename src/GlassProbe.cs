@@ -51,8 +51,8 @@ partial class Probe : Form {
         nonlinear=tuningRound>=15;
         compensate=tuningRound>=14;
         tuningCases=diagnose?diagnosticCases:nonlinear?curveCases:compensate?correctionCases:fineScan?scanCases:baselineCases;
-        panels=new SpriteVisual[tuningCases.Length];
-        variants=new CompositionEffectBrush[2,tuning?tuningCases.Length:3];
+        if(tuning) panels=new SpriteVisual[tuningCases.Length];
+        if(grayProbe) variants=new CompositionEffectBrush[2,tuning?tuningCases.Length:3];
         Text=diagnose?"液态玻璃   /   16   补偿分步验证":nonlinear?"液态玻璃   /   15   分段亮度补偿":compensate?"液态玻璃   /   14   奇偶列亮度补偿":fineScan?"液态玻璃   /   13   半像素折射精细扫描":tuning?"液态玻璃   /   12   半像素折射对照":grayProbe?"液态玻璃   /   11   灰阶竖纹验证":interlace?"液态玻璃   /   10   交错采样验证":channels?"液态玻璃   /   09   RG 双路锐化":weighted?"液态玻璃   /   06   单路加权验证":diffusion?"液态玻璃   /   04   定向像素偏移":relay?"液态玻璃   /   03   独立图层转绘验证":"液态玻璃   /   02   画刷与像素位移验证";
         FormBorderStyle=FormBorderStyle.FixedSingle;
         MaximizeBox=false;
@@ -218,7 +218,6 @@ partial class Probe : Form {
                 g.FillRectangle(Brushes.Black,i,top,width,30);
             top+=36;
         }
-        // Non-periodic vertical reference through the horizontal test strip.
         g.FillRectangle(Brushes.OrangeRed,53+shift,111,5,59);
         g.FillRectangle(Brushes.DodgerBlue,64+shift,121,2,49);
         LabelAt(g,"液态玻璃   Aa  0123456789",14+shift/4,169,20,Brushes.Black,true);
@@ -307,8 +306,9 @@ partial class Probe : Form {
             Marshal.ThrowExceptionForHR(CreateDispatcherQueueController(new Options{size=12,thread=2,apartment=2},out queue));
             int result=0;
             bool old2=Array.IndexOf(args,"--round2")>=0, old3=Array.IndexOf(args,"--round3")>=0;
-            bool latest=!old2 && !old3 && Array.IndexOf(args,"--round4")<0 &&
-                Array.IndexOf(args,"--round5")<0 && Array.IndexOf(args,"--full")<0;
+            bool full=Array.IndexOf(args,"--full")>=0;
+            bool round4=full || Array.IndexOf(args,"--round4")>=0;
+            bool latest=!old2 && !old3 && !round4 && Array.IndexOf(args,"--round5")<0;
             bool check=Array.IndexOf(args,"--check")>=0;
             bool old7=Array.IndexOf(args,"--round7")>=0;
             bool old8=Array.IndexOf(args,"--round8")>=0;
@@ -326,10 +326,10 @@ partial class Probe : Form {
                     else if(p.packed) { if(!p.CheckPacked()) result=channels?9:8; }
                     else if(p.sharpen) { if(!p.CheckSharp()) result=7; }
                     else if(p.weighted) { if(!p.CheckWeighted()) result=6; }
-                    else if(p.diffusion && Array.IndexOf(args,"--round4")<0 && Array.IndexOf(args,"--full")<0) {
+                    else if(p.diffusion && !round4) {
                         if(!p.CheckMerge()) result=5;
                     }
-                    else if(p.diffusion) { if(!p.CheckDiffusion(Array.IndexOf(args,"--full")>=0)) result=4; }
+                    else if(p.diffusion) { if(!p.CheckDiffusion(full)) result=4; }
                     else if(p.relay) p.CheckRelay();
                     else { CheckPattern(); if(!p.CheckModes()) result=3; }
                     Application.DoEvents();

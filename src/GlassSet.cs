@@ -5,12 +5,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using static System.Math;
+using static CursorCatalog;
 
 static partial class GlassSet {
-    static readonly string[] names="Arrow Help AppStarting Wait Cross IBeam NWPen No SizeNS SizeWE SizeNWSE SizeNESW SizeAll UpArrow Hand Pin Person".Split();
-    static readonly string[] labels="正常选择 帮助选择 后台运行 忙碌 精确选择 文本选择 手写 不可用 垂直调整 水平调整 沿主对角线调整 沿副对角线调整 移动 候选选择 链接选择 位置选择 个人选择".Split();
-    const int Frames=36;
-    static bool Animated(int i){return i==2 || i==3;}
     static bool Arrow(int i){return i<3 || i>=15;}
     static double Dot(double x,double y,double r){return r-Sqrt(x*x+y*y);}
     static double Ring(double x,double y,double radius,double w){return w-Abs(Dot(x,y,radius));}
@@ -214,7 +211,7 @@ static partial class GlassSet {
     static byte[] Ani(byte[][] images){
         var payload=Bytes(w=>{
             Tag(w,"ACON");
-            Chunk(w,"anih",Bytes(h=>{foreach(int v in new[]{36,Frames,Frames,0,0,0,0,2,1})h.Write(v);}));
+            Chunk(w,"anih",Bytes(h=>{foreach(int v in new[]{36,Frames,Frames,0,0,0,0,FrameTicks,1})h.Write(v);}));
             Chunk(w,"LIST",Bytes(l=>{Tag(l,"fram");foreach(var image in images)Chunk(l,"icon",image);}));
         });
         return Bytes(w=>Chunk(w,"RIFF",payload));
@@ -250,7 +247,7 @@ static partial class GlassSet {
             g.Clear(Color.FromArgb(13,22,42));
             Label(g,"D E W     /     0 2",720,28,16,Color.FromArgb(160,206,255),true);
             Label(g,"凝露     /     水滴指针系列",720,59,35,white,true);
-            for(int i=0;i<17;i++){
+            for(int i=0;i<Names.Length;i++){
                 int j=i==0?0:i+1;
                 int ox=36+j%6*228,oy=144+j/6*253,w=i==0?448:220;
                 using(var tile=new Bitmap(w,245)){
@@ -269,8 +266,8 @@ static partial class GlassSet {
                 int cx=ox+w/2;var fg=j/6==1?ink:white;
                 Label(g,(i+1).ToString("00"),ox+24,oy+14,13,fg);
                 g.DrawImageUnscaled(icons[i],cx-32,oy+67);
-                Label(g,labels[i],cx,oy+159,19,fg,true);
-                Label(g,names[i]+(Animated(i)?".ani":".cur"),cx,oy+194,14,fg);
+                Label(g,Labels[i],cx,oy+159,19,fg,true);
+                Label(g,FileName(i),cx,oy+194,14,fg);
             }
             poster.Save(path,ImageFormat.Png);
         }
@@ -299,8 +296,8 @@ static partial class GlassSet {
                 Point p;
                 using(var icon=Render(j+1,152,0,out p))g.DrawImageUnscaled(icon,left+67,top+37);
                 Label(g,(j+2).ToString("00"),left+26,top+13,14,Color.White);
-                Label(g,labels[j+1],left+143,top+209,20,Color.White,true);
-                Label(g,names[j+1],left+143,top+240,14,Color.White);
+                Label(g,Labels[j+1],left+143,top+209,20,Color.White,true);
+                Label(g,Names[j+1],left+143,top+240,14,Color.White);
             }
             sheet.Save(path,ImageFormat.Png);
         }
@@ -313,56 +310,38 @@ static partial class GlassSet {
     static void Build(){
         string root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"LiquidDrops");
         Directory.CreateDirectory(root);
-        var readme=new StringBuilder("凝露 · 水滴指针  /  Windows 原生版\r\n\r\n32、48、64 px 各一套。可先用 Preview.html 查看水滴动画和深浅背景。\r\n将文件夹完整解压到固定位置。需要应用时，在 Windows 鼠标属性的“指针”选项卡中逐项浏览选择文件，另存为新方案。保留原方案以便切回。\r\n原生版用透明度和固定高光表现玻璃，不能实时折射桌面。动画周期 1.2 秒。\r\n\r\n");
-        var html=new StringBuilder(@"<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>凝露 · 17 款指针</title>
-<style>*{box-sizing:border-box}body{margin:0 auto;padding:36px 4vw 60px;max-width:1360px;background:#101624;color:#f1f5ff;font:15px 'Microsoft YaHei UI',sans-serif}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}h1{font-size:30px;margin:8px 0}small{color:#92caff;letter-spacing:4px}button{font:inherit;padding:9px 15px;border-radius:30px;background:#222e46;border:0;color:inherit;cursor:pointer;margin:3px}button[aria-pressed=true]{background:#a7e2ff;color:#122747}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:10px;margin-top:28px}article{border-radius:18px;text-align:center;overflow:hidden;background:#1d283e}section{display:grid;place-items:center;height:142px;background:linear-gradient(145deg,#263777,#6198d9 37%,#997bc7 64%,#3c408b)}.light section{background:#f7f8fa}.dark section{background:#11151e}.lines section{background:repeating-linear-gradient(100deg,#aab4c2 0 1px,#f8f9fd 1px 8px)}i{display:block;width:var(--s);height:var(--s);background-size:auto 100%;background-repeat:no-repeat}i.spin{animation:orbit 1.2s steps(36) infinite}@keyframes orbit{to{background-position:calc(-36 * var(--s)) 0}}.stop i{animation-play-state:paused}h3{margin:14px 0 5px;font-size:16px}p{color:#a8b8d0;font-size:13px;margin:0 0 15px}footer{color:#afbeda;margin-top:24px;line-height:1.9}</style>
-<header><div><small>DEW   /   02</small><h1>凝露 · 水滴指针</h1></div><div id=bg><button aria-pressed=true>流光</button><button>浅色</button><button>深色</button><button>细线</button></div><div id=size><button>32 px</button><button>48 px</button><button aria-pressed=true>64 px</button></div><button id=pause>暂停水滴</button></header><main style='--s:64px'>");
-        var poster=new Bitmap[17];
-        var sprites=new string[17,3];
-        int index=0;
-        foreach(int n in new[]{32,48,64}){
-            var folder=Path.Combine(root,n+"px");Directory.CreateDirectory(folder);
-            for(int i=0;i<17;i++){
-                string file=(i+1).ToString("00")+"-"+names[i]+(Animated(i)?".ani":".cur");
-                if(n==32)readme.AppendLine(labels[i]+"    "+file);
-                int count=Animated(i)?Frames:1;
-                var frames=new byte[count][];Point hot=Point.Empty;
-                using(var strip=new Bitmap(n*count,n))
-                using(var g=Graphics.FromImage(strip)){
-                    g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;
-                    for(int f=0;f<count;f++){
-                        Point pt;
-                        using(var bmp=Render(i,n,f,out pt)){
-                            if(f>0 && pt!=hot)throw new Exception("Animated hotspot changed");
-                            hot=pt;frames[f]=Cur(bmp,hot);
-                            g.DrawImageUnscaled(bmp,f*n,0);
-                            if(n==64 && f==0)poster[i]=(Bitmap)bmp.Clone();
-                        }
-                    }
-                    sprites[i,index]=Data(strip);
-                }
-                var path=Path.Combine(folder,file);
-                File.WriteAllBytes(path,count==1?frames[0]:Ani(frames));
-                Validate(path,hot,n);
+        var readme=new StringBuilder("凝露 · 水滴指针  /  Windows 原生版\r\n\r\n"+string.Join("、",DropSizes)+" px 各一套。可先用 Preview.html 查看水滴动画和深浅背景。\r\n将文件夹完整解压到固定位置。需要应用时，在 Windows 鼠标属性的“指针”选项卡中逐项浏览选择文件，另存为新方案。保留原方案以便切回。\r\n原生版用透明度和固定高光表现玻璃，不能实时折射桌面。动画周期 "+Seconds+" 秒。\r\n\r\n");
+        var html=new StringBuilder(@"<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>凝露 · {total} 款指针</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;padding:36px 4vw 60px;max-width:1360px;background:#101624;color:#f1f5ff;font:15px 'Microsoft YaHei UI',sans-serif}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}h1{font-size:30px;margin:8px 0}small{color:#92caff;letter-spacing:4px}button{font:inherit;padding:9px 15px;border-radius:30px;background:#222e46;border:0;color:inherit;cursor:pointer;margin:3px}button[aria-pressed=true]{background:#a7e2ff;color:#122747}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:10px;margin-top:28px}article{border-radius:18px;text-align:center;overflow:hidden;background:#1d283e}section{display:grid;place-items:center;height:142px;background:linear-gradient(145deg,#263777,#6198d9 37%,#997bc7 64%,#3c408b)}.light section{background:#f7f8fa}.dark section{background:#11151e}.lines section{background:repeating-linear-gradient(100deg,#aab4c2 0 1px,#f8f9fd 1px 8px)}i{display:block;width:var(--s);height:var(--s);background-size:auto 100%;background-repeat:no-repeat}i.spin{animation:orbit {duration}s steps({frames}) infinite}@keyframes orbit{to{background-position:calc(-{frames} * var(--s)) 0}}.stop i{animation-play-state:paused}h3{margin:14px 0 5px;font-size:16px}p{color:#a8b8d0;font-size:13px;margin:0 0 15px}footer{color:#afbeda;margin-top:24px;line-height:1.9}</style>
+<header><div><small>DEW   /   02</small><h1>凝露 · 水滴指针</h1></div><div id=bg><button aria-pressed=true>流光</button><button>浅色</button><button>深色</button><button>细线</button></div><div id=size>{sizeButtons}</div><button id=pause>暂停水滴</button></header><main style='--s:64px'>");
+        var poster=new Bitmap[Names.Length];
+        var sprites=new string[Names.Length,DropSizes.Length];
+        for(int index=0;index<DropSizes.Length;index++){
+            int n=DropSizes[index];
+            var folder=Path.Combine(root,n+"px");
+            for(int i=0;i<Names.Length;i++){
+                if(index==0)readme.AppendLine(Labels[i]+"    "+Numbered(i));
+                sprites[i,index]=ExportCursor(folder,i,n,
+                    (int f,out Point pt)=>Render(i,n,f,out pt),
+                    index==DropSizes.Length-1?poster:null);
             }
-            index++;
         }
-        for(int i=0;i<17;i++){
-            html.Append("<article><section><i class='"+(Animated(i)?"spin":"")+"' data-a='"+sprites[i,0]+"' data-b='"+sprites[i,1]+"' data-c='"+sprites[i,2]+"'></i></section><h3>"+labels[i]+"</h3><p>"+names[i]+(Animated(i)?".ani":".cur")+"</p></article>");
+        for(int i=0;i<Names.Length;i++){
+            html.Append("<article><section><i class='"+(Animated(i)?"spin":"")+"' data-a='"+sprites[i,0]+"' data-b='"+sprites[i,1]+"' data-c='"+sprites[i,2]+"'></i></section><h3>"+Labels[i]+"</h3><p>"+FileName(i)+"</p></article>");
         }
-        html.Append(@"</main><footer>17 个系统状态 · 15 款静态指针 · 2 款循环动画<br>原生版使用半透明玻璃与固定高光。切换背景可检查轮廓，预览不会更改系统设置。</footer>
+        html.Append(@"</main><footer>{total} 个系统状态 · {static} 款静态指针 · {animated} 款循环动画<br>原生版使用半透明玻璃与固定高光。切换背景可检查轮廓，预览不会更改系统设置。</footer>
 <script>const grid=document.querySelector('main');function group(id,fn,k){const bs=Array.from(document.querySelectorAll('#'+id+' button'));bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(e=>e.setAttribute('aria-pressed',e===b));fn(i)});bs[k].click()}
 group('bg',i=>document.body.className=['','light','dark','lines'][i],0);
-group('size',i=>{grid.style.setProperty('--s',[32,48,64][i]+'px');document.querySelectorAll('i').forEach(e=>e.style.backgroundImage='url('+e.dataset['abc'[i]]+')')},2);
+group('size',i=>{grid.style.setProperty('--s',[{sizes}][i]+'px');document.querySelectorAll('i').forEach(e=>e.style.backgroundImage='url('+e.dataset['abc'[i]]+')')},2);
 const pause=document.getElementById('pause');pause.onclick=()=>pause.textContent=grid.classList.toggle('stop')?'继续水滴':'暂停水滴';</script></html>");
-        File.WriteAllText(Path.Combine(root,"Preview.html"),html.ToString(),Encoding.UTF8);
+        WritePreview(root,html,DropSizes,true);
         File.WriteAllText(Path.Combine(root,"使用说明.txt"),readme.ToString(),Encoding.UTF8);
         Poster(Path.Combine(root,"Gallery.png"),poster);
         Details(Path.Combine(root,"Details.png"));
         foreach(var bmp in poster)bmp.Dispose();
     }
     [STAThread] public static int Main(){
-        try{Build();Console.WriteLine("PASS 51 Windows cursor loads, sizes and hotspots");return 0;}
+        try{Build();Console.WriteLine("PASS {0} Windows cursor loads, sizes and hotspots",Names.Length*DropSizes.Length);return 0;}
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
     }
 }
